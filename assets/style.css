@@ -1,9 +1,0 @@
-/* Convext — GTK4 / Libadwaita Complementary Stylesheet */
-
-.citrus-transparent-window {
-    background-color: transparent;
-    background: transparent;
-    border: none;
-    outline: none;
-    box-shadow: none;
-}

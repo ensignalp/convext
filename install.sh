@@ -2,50 +2,42 @@
 set -euo pipefail
 
 # ==============================================================================
-# Convext — Tek Komutla Otomatik Kurulum Betiği (GNOME / GTK4 / Libadwaita)
+# Convext — Tek Komutla Otomatik Kurulum Betiği (GNOME Dosyalar)
 # ==============================================================================
 
 REPO_URL="${CONVEXT_REPO_URL:-https://github.com/ensignalp/convext.git}"
 INSTALL_SRC_DIR="${HOME}/.local/share/convext-src"
 BIN_DIR="${HOME}/.local/bin"
 NAUTILUS_EXT_DIR="${HOME}/.local/share/nautilus-python/extensions"
-SYSTEMD_USER_DIR="${HOME}/.config/systemd/user"
-AUTOSTART_DIR="${HOME}/.config/autostart"
 
 echo "================================================================"
 echo "   🚀 Convext — Otomatik Kurulum Başlatılıyor                   "
 echo "================================================================"
 
 install_system_dependencies() {
-    echo "[1/6] Sistem paketleri ve Libadwaita/GTK4 bağımlılıkları kontrol ediliyor..."
+    echo "[1/5] Sistem paketleri kontrol ediliyor..."
     if command -v dnf >/dev/null 2>&1; then
-        sudo dnf install -y \
-            gcc pkg-config git curl \
-            gtk4-devel libadwaita-devel cairo-devel cairo-gobject-devel pango-devel gdk-pixbuf2-devel glib2-devel libX11-devel \
-            nautilus-python ffmpeg-free qpdf pandoc poppler-utils perl-Image-ExifTool p7zip p7zip-plugins wl-clipboard xclip || true
+        sudo dnf install -y gcc git curl nautilus-python ffmpeg-free ImageMagick poppler-utils \
+            libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-pdfimport \
+            pandoc-cli libnotify || true
     elif command -v apt-get >/dev/null 2>&1; then
         sudo apt-get update -y
-        sudo apt-get install -y \
-            build-essential pkg-config git curl \
-            libgtk-4-dev libadwaita-1-dev libcairo2-dev libpango1.0-dev libgdk-pixbuf-2.0-dev libglib2.0-dev libx11-dev \
-            python3-nautilus ffmpeg qpdf pandoc poppler-utils libimage-exiftool-perl p7zip-full wl-clipboard xclip || true
+        sudo apt-get install -y build-essential git curl python3-nautilus ffmpeg imagemagick \
+            poppler-utils libreoffice-writer libreoffice-calc libreoffice-impress \
+            libreoffice-pdfimport pandoc libnotify-bin || true
     elif command -v pacman >/dev/null 2>&1; then
-        sudo pacman -Sy --needed --noconfirm \
-            base-devel pkgconf git curl \
-            gtk4 libadwaita cairo pango gdk-pixbuf2 glib2 libx11 \
-            nautilus-python ffmpeg qpdf pandoc poppler perl-image-exiftool p7zip wl-clipboard xclip || true
+        sudo pacman -S --needed --noconfirm base-devel git curl python-nautilus ffmpeg \
+            imagemagick poppler libreoffice-fresh pandoc-cli libnotify || true
     elif command -v zypper >/dev/null 2>&1; then
-        sudo zypper install -y \
-            gcc pkg-config git curl \
-            gtk4-devel libadwaita-devel cairo-devel pango-devel gdk-pixbuf-devel glib2-devel libX11-devel \
-            python-nautilus ffmpeg qpdf pandoc poppler-tools exiftool p7zip wl-clipboard xclip || true
+        sudo zypper install -y gcc git curl python-nautilus ffmpeg ImageMagick poppler-tools \
+            libreoffice pandoc libnotify-tools || true
     else
-        echo "  [!] Paket yöneticisi otomatik algılanamadı, mevcut sistem kütüphaneleri kullanılacak."
+        echo "  [!] Paket yöneticisi algılanamadı, mevcut araçlar kullanılacak."
     fi
 }
 
 ensure_rust_toolchain() {
-    echo "[2/6] Rust derleme ortamı (cargo) kontrol ediliyor..."
+    echo "[2/5] Rust derleme ortamı (cargo) kontrol ediliyor..."
     if ! command -v cargo >/dev/null 2>&1; then
         if [ -f "${HOME}/.cargo/env" ]; then
             # shellcheck disable=SC1091
@@ -62,7 +54,7 @@ ensure_rust_toolchain() {
 }
 
 prepare_source_directory() {
-    echo "[3/6] Kaynak kod hazırlanıyor..."
+    echo "[3/5] Kaynak kod hazırlanıyor..."
     if [ -f "./Cargo.toml" ] && [ -f "./assets/convext_menu.py" ]; then
         WORK_DIR="$(pwd)"
         echo "  -> Yerel proje dizini algılandı: ${WORK_DIR}"
@@ -75,7 +67,7 @@ prepare_source_directory() {
 }
 
 build_and_install_binary() {
-    echo "[4/6] Convext motoru (convext) derleniyor (Release)..."
+    echo "[4/5] Convext motoru (convext) derleniyor (Release)..."
     mkdir -p "${BIN_DIR}"
     (
         cd "${WORK_DIR}"
@@ -90,72 +82,28 @@ build_and_install_binary() {
 }
 
 install_nautilus_extension() {
-    echo "[5/6] 'Convext Menü' sağ tık eklentisi kuruluyor..."
+    echo "[5/5] 'Convext Menü' sağ tık eklentisi kuruluyor..."
     mkdir -p "${NAUTILUS_EXT_DIR}"
     rm -f "${NAUTILUS_EXT_DIR}/citrus_selection_bridge.py"
     cp "${WORK_DIR}/assets/convext_menu.py" "${NAUTILUS_EXT_DIR}/convext_menu.py"
     echo "  -> Eklenti kuruldu: ${NAUTILUS_EXT_DIR}/convext_menu.py"
 }
 
-configure_services_and_start() {
-    echo "[6/6] Arka plan servisi etkinleştiriliyor ve Nautilus yenileniyor..."
-    mkdir -p "${SYSTEMD_USER_DIR}" "${AUTOSTART_DIR}"
-
-    cat > "${SYSTEMD_USER_DIR}/convext.service" <<EOF
-[Unit]
-Description=Convext Background Media & File Engine (GTK4 / Libadwaita)
-After=graphical-session.target
-
-[Service]
-Type=simple
-ExecStart=${BIN_DIR}/convext
-Restart=on-failure
-RestartSec=2
-
-[Install]
-WantedBy=default.target
-EOF
-
-    cat > "${AUTOSTART_DIR}/convext.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Convext
-Comment=Convext Right-Click Context Menu & Libadwaita Studio Engine
-Exec=${BIN_DIR}/convext
-Terminal=false
-X-GNOME-Autostart-enabled=true
-EOF
-
-    rm -f "${AUTOSTART_DIR}/convext-daemon.desktop"
-
-    if command -v systemctl >/dev/null 2>&1; then
-        systemctl --user daemon-reload >/dev/null 2>&1 || true
-        systemctl --user enable --now convext.service >/dev/null 2>&1 || true
-    fi
-
-    if ! pgrep -x "convext" >/dev/null 2>&1; then
-        setsid "${BIN_DIR}/convext" >/tmp/convext.log 2>&1 < /dev/null &
-    fi
-
-    if command -v nautilus >/dev/null 2>&1; then
-        nautilus -q >/dev/null 2>&1 || true
-    fi
+remove_old_service() {
+    # Convext 1.x ran as a background service; 2.x starts only when needed.
+    systemctl --user disable --now convext.service >/dev/null 2>&1 || true
+    rm -f "${HOME}/.config/systemd/user/convext.service" \
+        "${HOME}/.config/autostart/convext.desktop" \
+        "${HOME}/.config/autostart/convext-daemon.desktop"
 }
 
 install_system_dependencies
 ensure_rust_toolchain
 prepare_source_directory
+remove_old_service
 build_and_install_binary
 install_nautilus_extension
-configure_services_and_start
 
 echo ""
-echo "================================================================"
-echo " ✅ KURULUM TAMAMLANDI! Convext Kullanıma Hazır."
-echo "================================================================"
-echo " • Dosya yöneticisinde (Nautilus) herhangi bir dosyaya SAĞ TIKLAYIN:"
-echo "   1) 'Convext Menü (Adwaita Açılır Panel)...' -> Dikey Dropdown'lı"
-echo "      GNOME Libadwaita penceresini açar."
-echo "   2) 'Convext — ...' alt menüleri -> Doğrudan dikey açılır liste."
-echo " • Kaldırmak için: ./uninstall.sh"
-echo "================================================================"
+echo "✅ Convext kuruldu. Menüyü görmek için Nautilus'u yeniden başlatın: nautilus -q"
+echo "   Kaldırmak için: ./uninstall.sh"
