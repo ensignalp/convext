@@ -23,14 +23,23 @@ Var olan dosyaların üstüne asla yazılmaz.
 
 ## Kurulum
 
+Terminale yapıştır:
+
 ```bash
-git clone https://github.com/ensignalp/convext.git
-cd convext
-./install.sh
-nautilus -q
+curl -fsSL https://raw.githubusercontent.com/ensignalp/convext/main/install.sh | bash
 ```
 
-Kaldırmak için `./uninstall.sh`.
+Bitince menüyü görmek için dosya yöneticisini yeniden başlat: `nautilus -q`
+
+Betik yalnız eksik paketleri kurar (bunun için `sudo` parolası isteyebilir), gerekirse Rust'ı
+`rustup` ile kurar, Convext'i derleyip `~/.local/bin` içine yerleştirir. Güncellemek için aynı
+komutu yeniden çalıştır. Fedora, Debian/Ubuntu, Arch ve openSUSE paket adları tanımlıdır.
+
+Kaldırmak için:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ensignalp/convext/main/uninstall.sh | bash
+```
 
 ## Komut satırı
 

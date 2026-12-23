@@ -8,10 +8,9 @@ if command -v systemctl >/dev/null 2>&1; then
 fi
 
 pkill -x "convext" >/dev/null 2>&1 || true
-pkill -x "citrus-daemon" >/dev/null 2>&1 || true
 
 rm -f "${HOME}/.local/bin/convext"
-rm -f "${HOME}/.local/bin/citrus-daemon"
+rm -rf "${HOME}/.local/share/convext-src"
 rm -f "${HOME}/.local/share/nautilus-python/extensions/convext_menu.py"
 rm -f "${HOME}/.local/share/nautilus-python/extensions/citrus_selection_bridge.py"
 rm -f "${HOME}/.config/systemd/user/convext.service"

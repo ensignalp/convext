@@ -118,7 +118,14 @@ impl Job<'_> {
             source.push("[0]");
         }
 
-        let mut cmd = Command::new("magick");
+        // ImageMagick 6 (older Debian and Ubuntu) has no `magick` command.
+        let has_magick = Command::new("magick")
+            .arg("-version")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok();
+        let mut cmd = Command::new(if has_magick { "magick" } else { "convert" });
         cmd.args(["-background", "none"]).arg(source).arg("-auto-orient");
         match self.format {
             "jpg" => {
